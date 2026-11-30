@@ -341,9 +341,9 @@ class StudyQuizRepository(context: Context) {
         val deadline = System.currentTimeMillis() + 120_000L
         while (System.currentTimeMillis() < deadline) {
             val rows = requestWithRetry("GET",
-                "/rest/v1/exam_questions?select=id,kind,payload&exam_id=eq.${enc(examId)}&kind=eq.choice",
+                "/rest/v1/exam_questions?select=id&exam_id=eq.${enc(examId)}&kind=eq.choice",
                 null, token)
-            if (rows.length() > 0) return
+            if (rows.length() >= 3) return
             val state = requestWithRetry("GET",
                 "/rest/v1/exams?select=quiz_state,quiz_message&id=eq.${enc(examId)}",
                 null, token).optJSONObject(0)

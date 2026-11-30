@@ -46,6 +46,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    inner class KxkoPhoneBridge {
+        @JavascriptInterface
+        fun registerDevice(accessToken: String, apiKey: String) {
+            DeviceRegistration.registerSession(applicationContext, accessToken, apiKey)
+        }
+
+        @JavascriptInterface
+        fun unregisterDevice(accessToken: String, apiKey: String) {
+            DeviceRegistration.unregisterSession(applicationContext, accessToken, apiKey)
+        }
+    }
+
     private var webView: WebView? = null
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingGeoOrigin: String? = null
@@ -96,7 +108,7 @@ class MainActivity : ComponentActivity() {
 
         FirebaseMessaging.getInstance().subscribeToTopic("Kxko-Daily-Briefing")
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-            if (task.isSuccessful) DeviceRegistration.register(task.result)
+            if (task.isSuccessful) DeviceRegistration.register(applicationContext, task.result)
         }
 
         if (
@@ -158,6 +170,7 @@ class MainActivity : ComponentActivity() {
     private fun createV2WebView(): WebView {
         return WebView(this).apply {
             addJavascriptInterface(UpdateBridge(), "KxkoUpdater")
+            addJavascriptInterface(KxkoPhoneBridge(), "KxkoPhone")
             setBackgroundColor(android.graphics.Color.rgb(11, 13, 12))
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
@@ -200,6 +213,7 @@ class MainActivity : ComponentActivity() {
                     super.onPageFinished(view, url)
                     if (Uri.parse(url.orEmpty()).host == V2_HOST) {
                         MyFirebaseMessagingService.onPushWhileOpen = { webView?.reload() }
+                        maybeOpenKxkoAdmin(view)
                         // Native Android already provides the app context. Hide the redundant
                         // V2 title strip in the installed app and lift its bottom tab bar clear
                         // of Samsung's gesture/navigation area.
@@ -292,6 +306,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun maybeOpenKxkoAdmin(view: WebView?) {
+        if (!intent.getBooleanExtra(EXTRA_OPEN_KXKO_ADMIN, false)) return
+        intent.removeExtra(EXTRA_OPEN_KXKO_ADMIN)
+        view?.postDelayed({
+            view.evaluateJavascript("window.KB_OPEN_KXKO_ADMIN?.();", null)
+        }, 250)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_KXKO_ADMIN, false)) {
+            webView?.postDelayed({
+                webView?.evaluateJavascript("window.KB_OPEN_KXKO_ADMIN?.();", null)
+            }, 300)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         MyFirebaseMessagingService.onPushWhileOpen = { webView?.reload() }
@@ -340,6 +372,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        const val EXTRA_OPEN_KXKO_ADMIN = "com.kxko.dailybriefing.OPEN_KXKO_ADMIN"
         private const val V2_HOST = "kxko4b.github.io"
         private const val V2_URL = "https://kxko4b.github.io/V2/"
     }

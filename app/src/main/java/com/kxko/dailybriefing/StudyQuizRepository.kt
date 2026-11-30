@@ -181,10 +181,19 @@ class StudyQuizRepository(context: Context) {
             val topics = exam.optString("topics").trim()
             if (topics.isEmpty() || topics == "null") continue
             val examId = exam.optString("id")
-            val count = requestWithRetry("GET",
+            val quizReadyCount = requestWithRetry("GET",
                 "/rest/v1/exam_questions?select=id&exam_id=eq.${enc(examId)}&kind=in.(choice,cover,match)",
                 null, token).length()
-            if (count == 0) generateQuestionsFromTopics(examId, token)
+            val choiceCount = requestWithRetry("GET",
+                "/rest/v1/exam_questions?select=id&exam_id=eq.${enc(examId)}&kind=eq.choice",
+                null, token).length()
+            val isMath = exam.optString("subject").contains("math", ignoreCase = true) ||
+                exam.optString("subject").contains("mathe", ignoreCase = true)
+            // Maths relies on multiple-choice questions in this cycling UI; other AI
+            // formats (solve/gap) are stored but cannot currently be answered here.
+            if (quizReadyCount == 0 || (isMath && choiceCount < 3)) {
+                generateQuestionsFromTopics(examId, token)
+            }
         }
         exams = loadExams(token)
         val withTopics = JSONArray()
@@ -332,7 +341,7 @@ class StudyQuizRepository(context: Context) {
         val deadline = System.currentTimeMillis() + 120_000L
         while (System.currentTimeMillis() < deadline) {
             val rows = requestWithRetry("GET",
-                "/rest/v1/exam_questions?select=id,kind,payload&exam_id=eq.${enc(examId)}",
+                "/rest/v1/exam_questions?select=id,kind,payload&exam_id=eq.${enc(examId)}&kind=eq.choice",
                 null, token)
             if (rows.length() > 0) return
             val state = requestWithRetry("GET",

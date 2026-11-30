@@ -369,7 +369,8 @@ class CyclingQuizActivity : ComponentActivity() {
                 } else {
                     playVoice(bytes, onFail = { detail ->
                         voiceError = detail
-                        statusText = "ElevenLabs audio could not be played. Tap Retry ElevenLabs."
+                        statusText = "Voice playback failed; you can still select an answer."
+                        acceptingAnswers = true
                     }, onDone = {
                         acceptingAnswers = true
                         voiceError = ""

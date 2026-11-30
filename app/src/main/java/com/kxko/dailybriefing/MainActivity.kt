@@ -215,9 +215,9 @@ class MainActivity : ComponentActivity() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     if (Uri.parse(url.orEmpty()).host == V2_HOST) {
-                        MyFirebaseMessagingService.onPushWhileOpen = {
-                            webView?.evaluateJavascript("window.KB_OPEN_KXKO_ADMIN && window.KB_OPEN_KXKO_ADMIN()", null)
-                            webView?.reload()
+                        MyFirebaseMessagingService.onPushWhileOpen = { isKxko ->
+                            if (isKxko) webView?.evaluateJavascript("window.KB_OPEN_KXKO_ADMIN && window.KB_OPEN_KXKO_ADMIN()", null)
+                            else webView?.reload()
                         }
                         view?.evaluateJavascript("window.KB_SYNC_PHONE_PUSH && window.KB_SYNC_PHONE_PUSH()", null)
                         if (intent?.getBooleanExtra("open_kxko_admin", false) == true) {

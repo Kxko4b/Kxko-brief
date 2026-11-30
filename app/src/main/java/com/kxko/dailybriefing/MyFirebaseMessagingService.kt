@@ -27,7 +27,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
         val isKxko = remoteMessage.data["type"] == "kxko"
         showNotification(title, body, soundMode, vibrationEnabled, isKxko)
-        Handler(Looper.getMainLooper()).post { onPushWhileOpen?.invoke() }
+        Handler(Looper.getMainLooper()).post { onPushWhileOpen?.invoke(isKxko) }
     }
 
     override fun onNewToken(token: String) {
@@ -61,7 +61,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         }
 
         val openApp = PendingIntent.getActivity(
-            this, 0,
+            this, if (isKxko) 2718 else 0,
             Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 if (isKxko) putExtra("open_kxko_admin", true)
@@ -87,7 +87,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     companion object {
         /** Set by MainActivity while it is on screen. */
         @Volatile
-        var onPushWhileOpen: (() -> Unit)? = null
+        var onPushWhileOpen: ((Boolean) -> Unit)? = null
     }
 }
 

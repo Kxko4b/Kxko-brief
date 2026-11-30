@@ -268,7 +268,7 @@ class CyclingQuizActivity : ComponentActivity() {
         }
         currentQuestion = next
         pickedIndex = null
-        statusText = "Höre dir alle drei Antworten an und drücke dann eine Taste an deiner Uhr."
+        statusText = "Listen to the answers or select one on screen. Watch buttons: 1 / 2 / 3."
         updateMediaSession()
         val spokenSubject = when (next.languageTag) {
             "nl-NL" -> "Nederlands"
@@ -377,12 +377,14 @@ class CyclingQuizActivity : ComponentActivity() {
                 if (token != speakToken || isFinishing || !screenVisible) return@runOnUiThread
                 if (bytes == null) {
                     voiceError = errorDetail.ifBlank { "Unknown ElevenLabs error. Please retry." }
-                    statusText = "ElevenLabs voice failed. Read the error below and tap Retry ElevenLabs."
+                    statusText = "Voice failed; you can still select an answer. Retry voice if you want."
+                    acceptingAnswers = true
                 } else {
                     playVoice(bytes, onFail = { detail ->
                         voiceError = detail
                         statusText = "ElevenLabs audio could not be played. Tap Retry ElevenLabs."
                     }, onDone = {
+                        acceptingAnswers = true
                         voiceError = ""
                         retryVoiceText = null
                         retryVoiceLanguage = null

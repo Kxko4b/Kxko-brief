@@ -105,20 +105,7 @@ class CyclingQuizActivity : ComponentActivity() {
     private var lastVoiceError = ""
     private var aiVoiceEnabled by mutableStateOf(true)
 
-    private var questionBank = listOf(
-        QuizQuestion("bio-mito", "Biologie", "Welches Zellorganell erzeugt den größten Teil der Energie, die eine Zelle benötigt?", listOf("Zellkern", "Mitochondrium", "Ribosom"), 1, "Mitochondrien erzeugen den größten Teil des ATP, das Zellen als Energiequelle nutzen."),
-        QuizQuestion("bio-nucleus", "Biologie", "Welche Zellstruktur enthält den größten Teil der DNA einer Zelle?", listOf("Zellkern", "Zellmembran", "Ribosom"), 0, "Der Zellkern enthält den größten Teil der genetischen Information einer eukaryotischen Zelle."),
-        QuizQuestion("physics-force", "Physik", "In welcher Einheit wird die Kraft gemessen?", listOf("Watt", "Newton", "Joule"), 1, "Kraft wird in Newton gemessen. Watt ist die Einheit der Leistung und Joule die der Energie."),
-        QuizQuestion("physics-current", "Physik", "In welcher Einheit wird die elektrische Stromstärke gemessen?", listOf("Volt", "Ohm", "Ampere"), 2, "Die elektrische Stromstärke wird in Ampere gemessen."),
-        QuizQuestion("html-link", "HTML", "Welches HTML-Element erstellt einen Hyperlink?", listOf("<img>", "<a>", "<p>"), 1, "Das a-Element erstellt einen Link. Das Attribut href enthält das Linkziel."),
-        QuizQuestion("html-href", "HTML", "Welches Attribut legt die Zieladresse eines Links fest?", listOf("src", "alt", "href"), 2, "Das Attribut href legt fest, auf welches Ziel ein Link verweist."),
-        QuizQuestion("css-color", "CSS", "Welche CSS-Regel färbt den Text eines Absatzes rot?", listOf("p { color: red; }", "p { font: red; }", "p { text: red; }"), 0, "Die Eigenschaft color legt die Textfarbe fest. background-color ändert die Hintergrundfarbe."),
-        QuizQuestion("js-variable", "JavaScript", "Welches Schlüsselwort deklariert eine Variable, der später ein neuer Wert zugewiesen werden kann?", listOf("const", "let", "style"), 1, "let deklariert eine Variable, deren Wert später geändert werden kann. const ist für Variablen gedacht, die nicht neu zugewiesen werden sollen."),
-        QuizQuestion("dutch-thanks", "Niederländisch", "Was bedeutet „Dank je wel“?", listOf("Guten Morgen", "Vielen Dank", "Ich verstehe es nicht"), 1, "„Dank je wel“ bedeutet „Vielen Dank“.", "nl-NL"),
-        QuizQuestion("dutch-come", "Niederländisch", "Vul de zin aan: „Ik ___ uit Duitsland.“", listOf("ben", "kom", "heb"), 1, "„Ik kom uit Duitsland“ betekent dat je uit Duitsland komt. In het Nederlands gebruik je hiervoor „komen“.", "nl-NL"),
-        QuizQuestion("english-noun", "Englisch", "Which word is a noun in this sentence: “The signal changed quickly”?", listOf("quickly", "changed", "signal"), 2, "Signal is a noun here. Changed is a verb and quickly is an adverb.", "en-GB"),
-        QuizQuestion("biology-membrane", "Biologie", "Was ist eine wichtige Aufgabe der Zellmembran?", listOf("Regeln, was in die Zelle hinein- und hinausgelangt", "Die gesamte DNA der Zelle herstellen", "Sonnenlicht erzeugen"), 0, "Die Zellmembran ist eine selektive Barriere und reguliert, welche Stoffe in die Zelle hinein- und hinausgelangen.")
-    )
+    private var questionBank = emptyList<QuizQuestion>()
 
     private var remainingQuestions = mutableListOf<QuizQuestion>()
     private val scheduledReviews = mutableListOf<ScheduledReview>()

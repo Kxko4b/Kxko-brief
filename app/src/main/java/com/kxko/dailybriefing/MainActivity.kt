@@ -219,6 +219,9 @@ class MainActivity : ComponentActivity() {
                             if (isKxko) webView?.evaluateJavascript("window.KB_OPEN_KXKO_ADMIN && window.KB_OPEN_KXKO_ADMIN()", null)
                             else webView?.reload()
                         }
+                        MyFirebaseMessagingService.onTokenChanged = {
+                            webView?.evaluateJavascript("window.KB_SYNC_PHONE_PUSH && window.KB_SYNC_PHONE_PUSH()", null)
+                        }
                         view?.evaluateJavascript("window.KB_SYNC_PHONE_PUSH && window.KB_SYNC_PHONE_PUSH()", null)
                         if (intent?.getBooleanExtra("open_kxko_admin", false) == true) {
                             intent.removeExtra("open_kxko_admin")

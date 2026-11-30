@@ -33,6 +33,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         DeviceRegistration.saveToken(this, token)
+        Handler(Looper.getMainLooper()).post { onTokenChanged?.invoke() }
     }
 
     private fun showNotification(title: String, body: String, soundMode: String, vibrationEnabled: Boolean, isKxko: Boolean) {
@@ -88,5 +89,8 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         /** Set by MainActivity while it is on screen. */
         @Volatile
         var onPushWhileOpen: ((Boolean) -> Unit)? = null
+
+        @Volatile
+        var onTokenChanged: (() -> Unit)? = null
     }
 }

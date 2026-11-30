@@ -90,4 +90,3 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         var onPushWhileOpen: ((Boolean) -> Unit)? = null
     }
 }
-

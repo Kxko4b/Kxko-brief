@@ -32,7 +32,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        DeviceRegistration.register(token)
+        DeviceRegistration.register(applicationContext, token)
     }
 
     private fun showNotification(

@@ -165,6 +165,7 @@ class StudyQuizRepository(context: Context) {
     fun loadUpcomingQuestions(): List<StudyQuizItem> {
         var token = prefs.getString("access_token", null)
             ?: throw IllegalStateException("Sign in to load your saved school tests.")
+        // Include past tests too: revision should not disappear when the test date has passed.
         var exams = try {
             loadExams(token)
         } catch (e: Exception) {
@@ -173,6 +174,28 @@ class StudyQuizRepository(context: Context) {
                 loadExams(token)
             } else throw e
         }
+        // Topic notes are the source of truth. If no questions exist yet, ask the
+        // existing AI quiz Edge Function to generate them and wait for its background job.
+        for (i in 0 until exams.length()) {
+            val exam = exams.getJSONObject(i)
+            val topics = exam.optString("topics").trim()
+            if (topics.isEmpty() || topics == "null") continue
+            val examId = exam.optString("id")
+            val quizReadyCount = requestWithRetry("GET",
+                "/rest/v1/exam_questions?select=id&exam_id=eq.${enc(examId)}&kind=in.(choice,cover,match)",
+                null, token).length()
+            val choiceCount = requestWithRetry("GET",
+                "/rest/v1/exam_questions?select=id&exam_id=eq.${enc(examId)}&kind=eq.choice",
+                null, token).length()
+            val isMath = exam.optString("subject").contains("math", ignoreCase = true) ||
+                exam.optString("subject").contains("mathe", ignoreCase = true)
+            // Maths relies on multiple-choice questions in this cycling UI; other AI
+            // formats (solve/gap) are stored but cannot currently be answered here.
+            if (quizReadyCount == 0 || (isMath && choiceCount < 3)) {
+                generateQuestionsFromTopics(examId, token)
+            }
+        }
+        exams = loadExams(token)
         val withTopics = JSONArray()
         for (i in 0 until exams.length()) {
             val exam = exams.getJSONObject(i)
@@ -303,10 +326,36 @@ class StudyQuizRepository(context: Context) {
     }
 
     private fun loadExams(token: String): JSONArray {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         return requestWithRetry("GET",
-            "/rest/v1/exams?select=id,subject,exam_date,topics&exam_date=gte.${enc(today)}&topics=not.is.null&order=exam_date.asc",
+            "/rest/v1/exams?select=id,subject,exam_date,topics&topics=not.is.null&order=exam_date.asc",
             null, token)
+    }
+
+    private fun generateQuestionsFromTopics(examId: String, initialToken: String) {
+        var token = initialToken
+        val started = requestWithRetry("POST", "/functions/v1/exam-quiz",
+            JSONObject().put("exam_id", examId), token)
+        if (started.length() == 0 || !started.optJSONObject(0)?.optBoolean("success", false)!!) {
+            throw IllegalStateException("AI quiz generation could not start for a test with saved content.")
+        }
+        val deadline = System.currentTimeMillis() + 120_000L
+        while (System.currentTimeMillis() < deadline) {
+            val rows = requestWithRetry("GET",
+                "/rest/v1/exam_questions?select=id&exam_id=eq.${enc(examId)}&kind=eq.choice",
+                null, token)
+            if (rows.length() >= 3) return
+            val state = requestWithRetry("GET",
+                "/rest/v1/exams?select=quiz_state,quiz_message&id=eq.${enc(examId)}",
+                null, token).optJSONObject(0)
+            if (state?.optString("quiz_state") == "error") {
+                throw IllegalStateException(state.optString("quiz_message").ifBlank { "AI question generation failed." })
+            }
+            if (state?.optString("quiz_state") == "done") {
+                throw IllegalStateException("AI finished but produced no questions. Edit the test content and retry.")
+            }
+            Thread.sleep(2000L)
+        }
+        throw IllegalStateException("AI is still generating questions for this test. Please try loading the quiz again in a moment.")
     }
 
     /**

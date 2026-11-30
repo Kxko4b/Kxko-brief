@@ -39,7 +39,7 @@ object DeviceRegistration {
                 connection.setRequestProperty("Authorization", "Bearer $accessToken")
                 connection.connectTimeout = 8000
                 connection.readTimeout = 8000
-                connection.doOutput = true
+                connection.doOutput = method == "POST"
                 if (method == "POST") {
                     val escaped = token.replace("\\", "\\\\").replace("\"", "\\\"")
                     connection.outputStream.use { it.write("{\"token\":\"$escaped\"}".toByteArray(Charsets.UTF_8)) }

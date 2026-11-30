@@ -213,6 +213,7 @@ class MainActivity : ComponentActivity() {
                     super.onPageFinished(view, url)
                     if (Uri.parse(url.orEmpty()).host == V2_HOST) {
                         MyFirebaseMessagingService.onPushWhileOpen = { webView?.reload() }
+                        view?.evaluateJavascript("window.KB_SYNC_PHONE_PUSH?.();", null)
                         maybeOpenKxkoAdmin(view)
                         // Native Android already provides the app context. Hide the redundant
                         // V2 title strip in the installed app and lift its bottom tab bar clear

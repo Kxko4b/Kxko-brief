@@ -46,6 +46,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Narrow bridge for registering this device after the V2 owner has signed in. */
+    inner class PhonePushBridge {
+        @JavascriptInterface
+        fun registerDevice(accessToken: String, publishableKey: String) {
+            if (accessToken.length !in 20..8192 || publishableKey.length !in 10..512) return
+            DeviceRegistration.sync(this@MainActivity, accessToken, publishableKey)
+        }
+
+        @JavascriptInterface
+        fun unregisterDevice(accessToken: String, publishableKey: String) {
+            if (accessToken.length !in 20..8192 || publishableKey.length !in 10..512) return
+            DeviceRegistration.unregister(this@MainActivity, accessToken, publishableKey)
+        }
+    }
+
     private var webView: WebView? = null
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingGeoOrigin: String? = null
@@ -96,7 +111,7 @@ class MainActivity : ComponentActivity() {
 
         FirebaseMessaging.getInstance().subscribeToTopic("Kxko-Daily-Briefing")
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-            if (task.isSuccessful) DeviceRegistration.register(task.result)
+            if (task.isSuccessful) DeviceRegistration.saveToken(this, task.result)
         }
 
         if (
@@ -158,6 +173,7 @@ class MainActivity : ComponentActivity() {
     private fun createV2WebView(): WebView {
         return WebView(this).apply {
             addJavascriptInterface(UpdateBridge(), "KxkoUpdater")
+            addJavascriptInterface(PhonePushBridge(), "KxkoPhone")
             setBackgroundColor(android.graphics.Color.rgb(11, 13, 12))
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
@@ -199,7 +215,18 @@ class MainActivity : ComponentActivity() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     if (Uri.parse(url.orEmpty()).host == V2_HOST) {
-                        MyFirebaseMessagingService.onPushWhileOpen = { webView?.reload() }
+                        MyFirebaseMessagingService.onPushWhileOpen = { isKxko ->
+                            if (isKxko) webView?.evaluateJavascript("window.KB_OPEN_KXKO_ADMIN && window.KB_OPEN_KXKO_ADMIN()", null)
+                            else webView?.reload()
+                        }
+                        MyFirebaseMessagingService.onTokenChanged = {
+                            webView?.evaluateJavascript("window.KB_SYNC_PHONE_PUSH && window.KB_SYNC_PHONE_PUSH()", null)
+                        }
+                        view?.evaluateJavascript("window.KB_SYNC_PHONE_PUSH && window.KB_SYNC_PHONE_PUSH()", null)
+                        if (intent?.getBooleanExtra("open_kxko_admin", false) == true) {
+                            intent.removeExtra("open_kxko_admin")
+                            view?.evaluateJavascript("window.KB_OPEN_KXKO_ADMIN && window.KB_OPEN_KXKO_ADMIN()", null)
+                        }
                         // Native Android already provides the app context. Hide the redundant
                         // V2 title strip in the installed app and lift its bottom tab bar clear
                         // of Samsung's gesture/navigation area.
@@ -300,6 +327,17 @@ class MainActivity : ComponentActivity() {
         if (::updater.isInitialized) {
             updater.resumePendingInstall()
             updater.check(force = false)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("open_kxko_admin", false)) {
+            webView?.post {
+                webView?.evaluateJavascript("window.KB_OPEN_KXKO_ADMIN && window.KB_OPEN_KXKO_ADMIN()", null)
+            }
+            intent.removeExtra("open_kxko_admin")
         }
     }
 

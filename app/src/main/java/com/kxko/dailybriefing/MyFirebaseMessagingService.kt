@@ -22,10 +22,11 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         val body = remoteMessage.notification?.body
             ?: remoteMessage.data["body"]
             ?: "You have a new briefing."
+        val isKxkoAlert = remoteMessage.data["type"] == "kxko"
         val soundMode = remoteMessage.data["sound_mode"] ?: "loud"
         val vibrationEnabled = remoteMessage.data["vibration_enabled"] != "false"
 
-        showNotification(title, body, soundMode, vibrationEnabled)
+        showNotification(title, body, soundMode, vibrationEnabled, isKxkoAlert)
         Handler(Looper.getMainLooper()).post { onPushWhileOpen?.invoke() }
     }
 
@@ -34,18 +35,28 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         DeviceRegistration.register(token)
     }
 
-    private fun showNotification(title: String, body: String, soundMode: String, vibrationEnabled: Boolean) {
+    private fun showNotification(
+        title: String,
+        body: String,
+        soundMode: String,
+        vibrationEnabled: Boolean,
+        isKxkoAlert: Boolean
+    ) {
         val manager = getSystemService(NotificationManager::class.java)
         val silent = soundMode == "silent"
-        val channelId = "daily_briefing_${if (silent) "silent" else "loud"}_${if (vibrationEnabled) "vibrate" else "still"}"
+        val channelId = if (isKxkoAlert) {
+            "kxko_agent_alerts"
+        } else {
+            "daily_briefing_${if (silent) "silent" else "loud"}_${if (vibrationEnabled) "vibrate" else "still"}"
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                if (silent) "Daily Briefing (silent)" else "Daily Briefing",
+                if (isKxkoAlert) "Kxko alerts" else if (silent) "Daily Briefing (silent)" else "Daily Briefing",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Kxko Daily Briefing notifications"
+                description = if (isKxkoAlert) "Messages and alerts from Kxko" else "Kxko Daily Briefing notifications"
                 enableVibration(vibrationEnabled)
                 if (silent) setSound(null, null)
                 else setSound(
@@ -61,7 +72,9 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
         val openApp = PendingIntent.getActivity(
             this, 0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_OPEN_KXKO_ADMIN, isKxkoAlert),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -72,7 +85,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(if (isKxkoAlert) NotificationCompat.CATEGORY_MESSAGE else NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp)
             .setAutoCancel(true)

@@ -182,7 +182,7 @@ class StudyQuizRepository(context: Context) {
             if (topics.isEmpty() || topics == "null") continue
             val examId = exam.optString("id")
             val count = requestWithRetry("GET",
-                "/rest/v1/exam_questions?select=id&exam_id=eq.${enc(examId)}",
+                "/rest/v1/exam_questions?select=id&exam_id=eq.${enc(examId)}&kind=in.(choice,cover,match)",
                 null, token).length()
             if (count == 0) generateQuestionsFromTopics(examId, token)
         }
@@ -317,7 +317,6 @@ class StudyQuizRepository(context: Context) {
     }
 
     private fun loadExams(token: String): JSONArray {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         return requestWithRetry("GET",
             "/rest/v1/exams?select=id,subject,exam_date,topics&topics=not.is.null&order=exam_date.asc",
             null, token)

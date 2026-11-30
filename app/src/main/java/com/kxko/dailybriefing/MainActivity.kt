@@ -379,4 +379,3 @@ class MainActivity : ComponentActivity() {
         private const val V2_URL = "https://kxko4b.github.io/V2/"
     }
 }
-

@@ -149,7 +149,7 @@ private fun RunningQuizMode(state: QuizScreenState, actions: QuizScreenActions) 
                 }
                 Spacer(Modifier.height(9.dp))
                 Text(
-                    card.prompt,
+                    MathNotation.display(card.prompt),
                     color = Kx.Cream,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -177,7 +177,7 @@ private fun RunningQuizMode(state: QuizScreenState, actions: QuizScreenActions) 
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Correct answer: ${card.options[card.correctIndex]}",
+                        MathNotation.display("Correct answer: ${card.options[card.correctIndex]}"),
                         color = Kx.Good,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -185,7 +185,7 @@ private fun RunningQuizMode(state: QuizScreenState, actions: QuizScreenActions) 
                     )
                     Spacer(Modifier.height(5.dp))
                     Text(
-                        card.explanation.ifBlank { "This is the answer supported by the material for this topic." },
+                        MathNotation.display(card.explanation.ifBlank { "This is the answer supported by the material for this topic." }),
                         color = Kx.Cream,
                         fontSize = 13.sp,
                         lineHeight = 19.sp
@@ -406,7 +406,7 @@ private fun OptionTile(number: Int, text: String, enabled: Boolean, result: Opti
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            text,
+            MathNotation.display(text),
             color = if (result == OptionResult.OTHER) Kx.Dim else Kx.Cream,
             fontSize = if (compact) 14.sp else 16.sp,
             lineHeight = if (compact) 19.sp else 22.sp,

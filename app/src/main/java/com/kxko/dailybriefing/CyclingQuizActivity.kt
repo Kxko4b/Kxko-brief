@@ -407,7 +407,8 @@ class CyclingQuizActivity : ComponentActivity() {
         val future = synchronized(voiceInflight) {
             voiceInflight.getOrPut(key) {
                 voiceExecutor.submit(Callable<ByteArray?> {
-                    val result = try { studyRepository.synthesize(text, lang).also { lastVoiceError = "" } } catch (error: Exception) { lastVoiceError = error.message ?: error.javaClass.simpleName; null }
+                    // Maths written as $x^2$ is read out in words ("x zum Quadrat") instead of symbols.
+                    val result = try { studyRepository.synthesize(MathNotation.speech(text, lang), lang).also { lastVoiceError = "" } } catch (error: Exception) { lastVoiceError = error.message ?: error.javaClass.simpleName; null }
                     if (result != null) synchronized(voiceCache) { voiceCache[key] = result }
                     synchronized(voiceInflight) { voiceInflight.remove(key) }
                     result

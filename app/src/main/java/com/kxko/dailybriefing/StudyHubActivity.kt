@@ -66,6 +66,10 @@ class StudyHubActivity : ComponentActivity() {
     private var error by mutableStateOf<String?>(null)
     private var email by mutableStateOf("")
     private var password by mutableStateOf("")
+    private var editingExamId by mutableStateOf<String?>(null)
+    private var editSubject by mutableStateOf("")
+    private var editDate by mutableStateOf("")
+    private var editTopics by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -385,39 +389,82 @@ class StudyHubActivity : ComponentActivity() {
             else -> Kx.Brass
         }
         val readiness = StudyStatsLogic.readinessPercent(exam.mastered, exam.total)
+        val isEditing = editingExamId == exam.id
         KxCard(accent = accent) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(exam.subject, color = Kx.Cream, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                    Text(prettyDate(exam.examDate), color = Kx.Dim, fontSize = 13.sp)
+            if (isEditing) {
+                KxLabel("Edit test")
+                OutlinedTextField(editSubject, { editSubject = it }, label = { Text("Subject") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(editDate, { editDate = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(editTopics, { editTopics = it }, label = { Text("Test content / topics") }, modifier = Modifier.fillMaxWidth(), minLines = 4)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    KxButton("Cancel", onClick = { editingExamId = null }, primary = false, modifier = Modifier.weight(1f))
+                    KxButton("Save", onClick = { saveExam(exam.id) }, modifier = Modifier.weight(1f), enabled = !loading)
                 }
-                if (left != null) KxChip(StudyStatsLogic.daysLabel(left), chipColor.copy(alpha = 0.18f), chipColor)
-            }
-            Spacer(Modifier.height(14.dp))
-            if (exam.total == 0) {
-                Text(
-                    if (exam.hasTopics) "Topics are saved. Make a quiz in the dashboard to start practising."
-                    else "No topics yet. Add them in the dashboard so the AI can quiz you.",
-                    color = Kx.Muted,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp
-                )
+                if (error != null) Text(error.orEmpty(), color = Kx.Bad, fontSize = 12.sp)
             } else {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("$readiness%", color = Kx.Cream, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(6.dp))
-                    Text("ready", color = Kx.Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(exam.subject, color = Kx.Cream, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text(prettyDate(exam.examDate), color = Kx.Dim, fontSize = 13.sp)
+                    }
+                    if (left != null) KxChip(StudyStatsLogic.daysLabel(left), chipColor.copy(alpha = 0.18f), chipColor)
                 }
-                Spacer(Modifier.height(8.dp))
-                StackedBar(exam.mastered, exam.shaky, exam.fresh)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Legend(Kx.Good, "${exam.mastered} nailed")
-                    Legend(Kx.Warn, "${exam.shaky} shaky")
-                    Legend(Kx.Dim, "${exam.fresh} new")
+                Spacer(Modifier.height(14.dp))
+                if (exam.total == 0) {
+                    Text(if (exam.hasTopics) "Topics are saved. Start practising with a quiz." else "No topics yet. Add content for this test.", color = Kx.Muted, fontSize = 13.sp, lineHeight = 19.sp)
+                } else {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("$readiness%", color = Kx.Cream, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(6.dp))
+                        Text("ready", color = Kx.Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    StackedBar(exam.mastered, exam.shaky, exam.fresh)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Legend(Kx.Good, "${exam.mastered} nailed")
+                        Legend(Kx.Warn, "${exam.shaky} shaky")
+                        Legend(Kx.Dim, "${exam.fresh} new")
+                    }
                 }
+                Spacer(Modifier.height(10.dp))
+                KxButton("Edit test content", onClick = {
+                    editingExamId = exam.id
+                    editSubject = exam.subject
+                    editDate = exam.examDate
+                    editTopics = exam.topics
+                    error = null
+                }, primary = false, modifier = Modifier.fillMaxWidth())
             }
         }
+    }
+
+    private fun saveExam(examId: String) {
+        if (loading) return
+        if (editSubject.isBlank() || !editDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
+            error = "Enter a subject and a valid date in YYYY-MM-DD format."
+            return
+        }
+        loading = true
+        error = null
+        Thread {
+            try {
+                repository.updateExam(examId, editSubject, editDate, editTopics)
+                runOnUiThread {
+                    loading = false
+                    editingExamId = null
+                    loadProgress()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    loading = false
+                    error = e.message ?: "Could not save test."
+                }
+            }
+        }.start()
     }
 
     @androidx.compose.runtime.Composable

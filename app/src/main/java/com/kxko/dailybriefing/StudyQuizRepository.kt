@@ -26,6 +26,7 @@ data class ExamProgress(
     val subject: String,
     val examDate: String,
     val hasTopics: Boolean,
+    val topics: String,
     val total: Int,
     val mastered: Int,
     val shaky: Int,
@@ -115,6 +116,7 @@ class StudyQuizRepository(context: Context) {
                 subject = e.optString("subject", "Test"),
                 examDate = e.optString("exam_date").take(10),
                 hasTopics = e.optString("topics").isNotBlank() && e.optString("topics") != "null",
+                topics = e.optString("topics").takeUnless { it == "null" }.orEmpty(),
                 total = c[0], mastered = c[1], shaky = c[2], fresh = c[3]
             )
         }
@@ -146,6 +148,17 @@ class StudyQuizRepository(context: Context) {
                     JSONObject().put("q_id", questionId).put("was_right", correct), token)
             }
         } catch (_: Exception) {
+        }
+    }
+
+    /** Update a saved school test's editable subject, date and learning content. */
+    fun updateExam(examId: String, subject: String, examDate: String, topics: String) {
+        authed { token ->
+            val body = JSONObject()
+                .put("subject", subject.trim())
+                .put("exam_date", examDate.trim())
+                .put("topics", topics.trim())
+            request("PATCH", "/rest/v1/exams?id=eq.${enc(examId)}", body, token)
         }
     }
 

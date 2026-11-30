@@ -25,16 +25,17 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         val soundMode = remoteMessage.data["sound_mode"] ?: "loud"
         val vibrationEnabled = remoteMessage.data["vibration_enabled"] != "false"
 
-        showNotification(title, body, soundMode, vibrationEnabled)
+        val isKxko = remoteMessage.data["type"] == "kxko"
+        showNotification(title, body, soundMode, vibrationEnabled, isKxko)
         Handler(Looper.getMainLooper()).post { onPushWhileOpen?.invoke() }
     }
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        DeviceRegistration.register(token)
+        DeviceRegistration.saveToken(this, token)
     }
 
-    private fun showNotification(title: String, body: String, soundMode: String, vibrationEnabled: Boolean) {
+    private fun showNotification(title: String, body: String, soundMode: String, vibrationEnabled: Boolean, isKxko: Boolean) {
         val manager = getSystemService(NotificationManager::class.java)
         val silent = soundMode == "silent"
         val channelId = "daily_briefing_${if (silent) "silent" else "loud"}_${if (vibrationEnabled) "vibrate" else "still"}"
@@ -61,7 +62,10 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
         val openApp = PendingIntent.getActivity(
             this, 0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                if (isKxko) putExtra("open_kxko_admin", true)
+            },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -86,3 +90,4 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         var onPushWhileOpen: (() -> Unit)? = null
     }
 }
+

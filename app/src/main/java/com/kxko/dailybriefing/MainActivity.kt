@@ -212,7 +212,12 @@ class MainActivity : ComponentActivity() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     if (Uri.parse(url.orEmpty()).host == V2_HOST) {
-                        MyFirebaseMessagingService.onPushWhileOpen = { webView?.reload() }
+                        MyFirebaseMessagingService.onPushWhileOpen = {
+                            webView?.evaluateJavascript(
+                                "window.KB_ADMIN?.refresh?.();",
+                                null
+                            )
+                        }
                         view?.evaluateJavascript("window.KB_SYNC_PHONE_PUSH?.();", null)
                         maybeOpenKxkoAdmin(view)
                         // Native Android already provides the app context. Hide the redundant
@@ -327,7 +332,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        MyFirebaseMessagingService.onPushWhileOpen = { webView?.reload() }
+        MyFirebaseMessagingService.onPushWhileOpen = {
+            webView?.evaluateJavascript(
+                "window.KB_ADMIN?.refresh?.();",
+                null
+            )
+        }
         webView?.onResume()
         armCyclingDetectionIfReady()
         if (::updater.isInitialized) {

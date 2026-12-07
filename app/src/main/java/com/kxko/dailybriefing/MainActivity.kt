@@ -214,7 +214,7 @@ class MainActivity : ComponentActivity() {
                     if (Uri.parse(url.orEmpty()).host == V2_HOST) {
                         MyFirebaseMessagingService.onPushWhileOpen = {
                             webView?.evaluateJavascript(
-                                "window.KB_ADMIN?.refresh?.();",
+                                "window.KB_ADMIN?.refresh?.(); window.KB_KXKO_CHAT?.refresh?.();",
                                 null
                             )
                         }
@@ -334,7 +334,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         MyFirebaseMessagingService.onPushWhileOpen = {
             webView?.evaluateJavascript(
-                "window.KB_ADMIN?.refresh?.();",
+                "window.KB_ADMIN?.refresh?.(); window.KB_KXKO_CHAT?.refresh?.();",
                 null
             )
         }
